@@ -1,138 +1,97 @@
-'use client'; 
+'use client';
 
- 
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import axios from 'axios'; // ใช้ Axios แทน fetch 
+import { Product } from '@/types/product';
 
-import { useState, useEffect } from 'react'; 
-
-import Link from 'next/link'; 
-
-import { Product } from '@/types/product'; // เรียกใช้ Interface กลาง 
-
- 
-
-export default function ProductList() { 
-
-  const [products, setProducts] = useState<Product[]>([]); 
-
+export default function ProductList() {
+  const [products, setProducts] = useState<Product[]>([]);
+  // URL ต้องชี้ไปที่ NestJS ของเรา
   const API_URL = 'http://localhost:3000/products'; 
 
- 
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
-  useEffect(() => { 
+  const fetchProducts = async () => {
+    try {
+      // ใช้ axios.get จะได้ data ออกมาเลย ไม่ต้องรอ .json()
+      const res = await axios.get(API_URL);
+      setProducts(res.data); 
+    } catch (error) {
+      console.error('Error fetching:', error);
+    }
+  };
 
-    fetchProducts(); 
+  const handleDelete = async (id: string) => { // รับ id เป็น string
+    const confirmDelete = confirm('คุณต้องการลบสินค้านี้ใช่หรือไม่?');
+    if (!confirmDelete) return;
 
-  }, []); 
+    try {
+      await axios.delete(`${API_URL}/${id}`); // ส่งคำสั่ง Delete ไปที่ Backend [cite: 62]
+      fetchProducts(); // โหลดข้อมูลใหม่
+    } catch (error) {
+      alert('เกิดข้อผิดพลาดในการลบ');
+    }
+  };
 
- 
-
-  const fetchProducts = async () => { 
-
-    try { 
-
-      const res = await fetch(API_URL); 
-
-      const data = await res.json(); 
-
-      setProducts(data); 
-
-    } catch (error) { 
-
-      console.error('Error fetching:', error); 
-
-    } 
-
-  }; 
-
- 
-
-  const handleDelete = async (id: number) => { 
-
-    const confirmDelete = confirm('คุณต้องการลบสินค้านี้ใช่หรือไม่?'); 
-
-    if (!confirmDelete) return; 
-
- 
-
-    try { 
-
-      const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' }); 
-
-      if (res.ok) { 
-
-        fetchProducts(); // โหลดข้อมูลใหม่ 
-
-      } else { 
-
-        alert('ลบไม่สำเร็จ'); 
-
-      } 
-
-    } catch (error) { 
-
-      alert('เกิดข้อผิดพลาด'); 
-
-    } 
-
-  }; 
-
- 
-
-  return ( 
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-8 px-4 sm:px-6 lg:px-8"> 
-      <div className="mx-auto max-w-6xl"> 
-        <div className="mb-8 flex items-center justify-between">
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-4xl font-bold text-white mb-2">รายการสินค้า</h1>
-            <p className="text-slate-400">จัดการและติดตามสินค้าของคุณ</p>
+            <h1 className="text-4xl font-bold text-slate-900 mb-2">รายการสินค้า</h1>
+            <p className="text-slate-500">จัดการสินค้าของคุณอย่างเป็นระบบ</p>
           </div>
-          <Link href="/product/create"> 
-            <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition-all hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-slate-900 shadow-lg hover:shadow-xl">+ เพิ่มสินค้าใหม่</button> 
-          </Link> 
+          <Link href="/product/create">
+            <button className="mt-4 sm:mt-0 inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+              + เพิ่มสินค้าใหม่
+            </button>
+          </Link>
         </div>
-        <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-800/50 backdrop-blur shadow-xl"> 
-          <table className="w-full"> 
-            <thead className="border-b border-slate-700 bg-slate-800/80"> 
-              <tr> 
-                <th className="px-6 py-4 text-left text-sm font-semibold text-slate-200">ID</th> 
-                <th className="px-6 py-4 text-left text-sm font-semibold text-slate-200">ชื่อสินค้า</th> 
-                <th className="px-6 py-4 text-left text-sm font-semibold text-slate-200">ราคา</th> 
-                <th className="px-6 py-4 text-left text-sm font-semibold text-slate-200">รายละเอียด</th> 
-                <th className="px-6 py-4 text-center text-sm font-semibold text-slate-200">จัดการ</th> 
-              </tr> 
-            </thead> 
-            <tbody className="divide-y divide-slate-700"> 
+
+        <div className="overflow-x-auto rounded-lg shadow-sm border border-slate-200">
+          <table className="w-full divide-y divide-slate-200 bg-white">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">ID</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">ชื่อสินค้า</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">ราคา</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">รายละเอียด</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
-                    ไม่มีสินค้า กรุณาเพิ่มสินค้าใหม่
-                  </td>
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">ไม่มีสินค้า</td>
                 </tr>
               ) : (
-                products.map((p) => ( 
-                  <tr key={p.id} className="hover:bg-slate-700/50 transition-colors"> 
-                    <td className="px-6 py-4 text-sm text-slate-300">{p.id}</td> 
-                    <td className="px-6 py-4 text-sm font-medium text-white">{p.name}</td> 
-                    <td className="px-6 py-4 text-sm text-slate-300">฿{p.price.toFixed(2)}</td> 
-                    <td className="px-6 py-4 text-sm text-slate-400 truncate">{p.description || 'ไม่มีรายละเอียด'}</td> 
-                    <td className="px-6 py-4 text-center"> 
-                      <div className="flex items-center justify-center gap-2">
-                        <Link href={`/product/${p.id}`}>
-                          <button className="inline-flex items-center rounded-md bg-blue-600/20 px-3 py-1.5 text-sm font-medium text-blue-400 transition-all hover:bg-blue-600/30 focus:outline-none focus:ring-2 focus:ring-blue-400">แก้ไข</button>
-                        </Link>
-                        <button onClick={() => handleDelete(p.id)} className="inline-flex items-center rounded-md bg-red-600/20 px-3 py-1.5 text-sm font-medium text-red-400 transition-all hover:bg-red-600/30 focus:outline-none focus:ring-2 focus:ring-red-400">ลบ</button> 
-                      </div>
-                    </td> 
-                  </tr> 
+                products.map((p) => (
+                  <tr key={p._id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 text-xs text-slate-600 font-mono">{p._id.substring(0, 8)}...</td>
+                    <td className="px-6 py-4 text-sm font-medium text-slate-900">{p.name}</td>
+                    <td className="px-6 py-4 text-sm text-slate-700">฿{p.price}</td>
+                    <td className="px-6 py-4 text-sm text-slate-600 max-w-xs truncate">{p.description}</td>
+                    <td className="px-6 py-4 text-sm space-x-2 flex">
+                      <Link href={`/product/${p._id}`}>
+                        <button className="px-3 py-1 rounded bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors font-medium">แก้ไข</button>
+                      </Link>
+                      <button 
+                        onClick={() => handleDelete(p._id)}
+                        className="px-3 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200 transition-colors font-medium"
+                      >
+                        ลบ
+                      </button>
+                    </td>
+                  </tr>
                 ))
               )}
-            </tbody> 
-          </table> 
+            </tbody>
+          </table>
         </div>
       </div>
-    </div> 
-  ); 
-
-} 
-
- 
+    </div>
+  );
+}

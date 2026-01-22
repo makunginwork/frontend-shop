@@ -1,171 +1,119 @@
-'use client'; 
+'use client';
 
- 
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import axios from 'axios';
+import { useForm, SubmitHandler } from 'react-hook-form';
 
-import { useState } from 'react'; 
+interface ProductFormInputs {
+  name: string;
+  price: number;
+  description: string;
+}
 
-import { useRouter } from 'next/navigation'; 
+export default function CreateProduct() {
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
 
-import Link from 'next/link'; 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProductFormInputs>();
 
-import axios from 'axios'; 
+  const onSubmit: SubmitHandler<ProductFormInputs> = async (data) => {
+    setServerError(null);
+    try {
+      // ส่งข้อมูลไปที่ NestJS (ซึ่งจะบันทึกลง MongoDB)
+      await axios.post('http://localhost:3000/products', {
+        ...data,
+        price: Number(data.price) // แปลงเป็นตัวเลขให้ชัวร์ก่อนส่ง
+      });
+      
+      router.push('/product'); // กลับไปหน้ารายการ
+    } catch (error: any) {
+      const msg = error.response?.data?.message;
+      setServerError(Array.isArray(msg) ? msg.join(', ') : msg || 'Error connecting to server');
+    }
+  };
 
-import { useForm, SubmitHandler } from 'react-hook-form'; 
-
- 
-
-// 1. Import Zod และ Resolver 
-
-import { z } from 'zod'; 
-
-import { zodResolver } from '@hookform/resolvers/zod'; 
-
- 
-
-// 2. สร้าง Schema Validation ด้วย Zod 
-
-// ข้อดี: กำหนดเงื่อนไขซับซ้อนได้ง่าย และจัดการเรื่อง Type ให้ด้วย 
-
-const productSchema = z.object({ 
-  name: z.string().min(1, 'กรุณากรอกชื่อสินค้า'), // ต้องมีอย่างน้อย 1 ตัวอักษร 
-  // Coerce input (e.g. from a text/number input) to a number so resolver types match useForm 
-  price: z.coerce.number()
-    .min(1, 'กรุณากรอกราคา')
-    .nonnegative('ราคาต้องไม่เป็นลบ')
-    .lt(5000, 'ราคาต้องน้อยกว่า 5000'), // เพิ่มเงื่อนไขว่าต้องน้อยกว่า 5000 
-  description: z.string().optional(), // optional คือไม่กรอกก็ได้ (ส่งไปเป็น undefined/empty string) 
-}); 
-
- 
-
-// 3. สร้าง Type จาก Schema โดยไม่ต้องเขียน Interface เอง (Zod จัดการให้) 
-
-// type นี้จะมีค่าเท่ากับ { name: string; price: number; description?: string } 
-
-type ProductFormInputs = z.infer<typeof productSchema>; 
-
- 
-
-export default function CreateProduct() { 
-
-  const router = useRouter(); 
-
-  const [serverError, setServerError] = useState<string | null>(null); 
-
- 
-
-  // 4. เชื่อม Zod เข้ากับ useForm ผ่าน resolver 
-
-  const { 
-
-    register, 
-
-    handleSubmit, 
-
-    formState: { errors }, 
-
-  } = useForm<ProductFormInputs>({ 
-
-    resolver: zodResolver(productSchema), // <--- จุดสำคัญอยู่ตรงนี้ 
-
-  }); 
-
- 
-
-  const onSubmit: SubmitHandler<ProductFormInputs> = async (data) => { 
-
-    setServerError(null); 
-
-    try { 
-
-      // data.price จะเป็น number ให้แล้ว เพราะเราใช้ z.coerce.number() 
-
-      await axios.post('http://localhost:3000/products', data); 
-
-      router.push('/product'); 
-
-    } catch (error: any) { 
-
-      const msg = error.response?.data?.message; 
-
-      setServerError(Array.isArray(msg) ? msg.join(', ') : msg || 'Error connecting to server'); 
-
-    } 
-
-  }; 
-
- 
-
-  return ( 
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 py-8 px-4 sm:px-6 lg:px-8"> 
-      <div className="mx-auto max-w-2xl"> 
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-2xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">เพิ่มสินค้าใหม่</h1>
-          <p className="text-slate-400">กรอกข้อมูลสินค้าใหม่ของคุณ</p>
+          <h1 className="text-3xl font-bold text-slate-900 mb-2">เพิ่มสินค้าใหม่</h1>
+          <p className="text-slate-500">สร้างสินค้าใหม่ในระบบ</p>
         </div>
 
-        {serverError && ( 
-          <div className="mb-6 rounded-lg border border-red-600/50 bg-red-600/10 px-4 py-3 text-sm text-red-400"> 
-            ⚠️ Server Error: {serverError} 
-          </div> 
-        )} 
-
-        <form onSubmit={handleSubmit(onSubmit)} className="rounded-lg border border-slate-700 bg-slate-800/50 backdrop-blur p-8 shadow-xl"> 
-          <div className="mb-6"> 
-            <label className="block text-sm font-semibold text-slate-200 mb-2">ชื่อสินค้า</label> 
-            <input 
-              type="text" 
-              {...register('name')} 
-              placeholder="ระบุชื่อสินค้า"
-              className="w-full rounded-lg border border-slate-600 bg-slate-700/50 px-4 py-2.5 text-white placeholder-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" 
-            /> 
-            {errors.name && <span className="mt-1 block text-sm text-red-400">⚠️ {errors.name.message}</span>} 
-          </div> 
-
-          <div className="mb-6"> 
-            <label className="block text-sm font-semibold text-slate-200 mb-2">ราคา (บาท)</label> 
-            <input 
-              type="number" 
-              step="0.01"
-              {...register('price')} 
-              placeholder="ระบุราคาสินค้า"
-              className="w-full rounded-lg border border-slate-600 bg-slate-700/50 px-4 py-2.5 text-white placeholder-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" 
-            /> 
-            {errors.price && <span className="mt-1 block text-sm text-red-400">⚠️ {errors.price.message}</span>} 
-          </div> 
-
-          <div className="mb-8"> 
-            <label className="block text-sm font-semibold text-slate-200 mb-2">รายละเอียด</label> 
-            <textarea 
-              {...register('description')} 
-              placeholder="ระบุรายละเอียดสินค้า (ไม่บังคับ)"
-              rows={4}
-              className="w-full rounded-lg border border-slate-600 bg-slate-700/50 px-4 py-2.5 text-white placeholder-slate-400 resize-none transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" 
-            /> 
-            {errors.description && <span className="mt-1 block text-sm text-red-400">⚠️ {errors.description.message}</span>} 
-          </div> 
-         
-          <div className="flex gap-3">
-            <button 
-              type="submit"
-              className="flex-1 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition-all hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-slate-900 shadow-lg hover:shadow-xl"
-            >
-              บันทึก
-            </button> 
-            <Link href="/product" className="flex-1">
-              <button 
-                type="button"
-                className="w-full rounded-lg border border-slate-600 px-6 py-3 font-semibold text-slate-300 transition-all hover:bg-slate-700 hover:border-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-slate-900"
-              >
-                ยกเลิก
-              </button>
-            </Link> 
+        {serverError && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-700 font-medium">⚠️ เกิดข้อผิดพลาด</p>
+            <p className="text-red-600 text-sm mt-1">{serverError}</p>
           </div>
-        </form> 
+        )}
+
+        <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-8">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">ชื่อสินค้า</label>
+              <input 
+                type="text" 
+                {...register("name", { required: "กรุณากรอกชื่อสินค้า" })} 
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                placeholder="กรุณากรอกชื่อสินค้า"
+              />
+              {errors.name && (
+                <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
+                  ✕ {errors.name.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">ราคา (บาท)</label>
+              <input 
+                type="number" 
+                {...register("price", { required: "กรุณากรอกราคา", validate: { min: (v) => v >= 0 || "ราคาต้องมากกว่าหรือเท่ากับ 0" } })} 
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                placeholder="0"
+              />
+              {errors.price && (
+                <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
+                  ✕ {errors.price.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">รายละเอียด</label>
+              <textarea 
+                {...register("description")} 
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors resize-none"
+                rows={5}
+                placeholder="กรุณากรอกรายละเอียดสินค้า"
+              />
+            </div>
+            
+            <div className="flex gap-4 pt-4">
+              <button 
+                type="submit" 
+                className="flex-1 bg-blue-600 text-white font-medium py-2.5 rounded-lg hover:bg-blue-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                บันทึก
+              </button>
+              <Link href="/product">
+                <button 
+                  type="button"
+                  className="flex-1 border border-slate-300 text-slate-700 font-medium py-2.5 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  ยกเลิก
+                </button>
+              </Link>
+            </div>
+          </form>
+        </div>
       </div>
-    </div> 
-  ); 
-
-} 
-
- 
+    </div>
+  );
+}
