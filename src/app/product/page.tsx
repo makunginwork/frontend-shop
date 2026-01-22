@@ -91,11 +91,11 @@ export default function ProductList() {
                           </div>
                         )}
                         {hoveredImageId === p._id && p.imageUrl && (
-                          <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 z-50 shadow-lg rounded-lg overflow-hidden">
+                          <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-[9999] shadow-2xl rounded-lg overflow-hidden bg-white">
                             <img
                               src={`${UPLOADS_URL}/${p.imageUrl}`}
                               alt={p.name}
-                              className="h-48 w-48 object-cover"
+                              className="max-w-2xl max-h-screen w-auto h-auto object-cover"
                             />
                           </div>
                         )}
