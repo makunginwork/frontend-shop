@@ -7,8 +7,10 @@ import { Product } from '@/types/product';
 
 export default function ProductList() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [hoveredImageId, setHoveredImageId] = useState<string | null>(null);
   // URL ต้องชี้ไปที่ NestJS ของเรา
-  const API_URL = 'http://localhost:3000/products'; 
+  const API_URL = 'http://localhost:3000/products';
+  const UPLOADS_URL = 'http://localhost:3000/uploads'; 
 
   useEffect(() => {
     fetchProducts();
@@ -55,6 +57,7 @@ export default function ProductList() {
           <table className="w-full divide-y divide-slate-200 bg-white">
             <thead className="bg-slate-50">
               <tr>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">รูป</th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">ชื่อสินค้า</th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">ราคา</th>
@@ -65,11 +68,39 @@ export default function ProductList() {
             <tbody className="divide-y divide-slate-200">
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">ไม่มีสินค้า</td>
+                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">ไม่มีสินค้า</td>
                 </tr>
               ) : (
                 products.map((p) => (
                   <tr key={p._id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 text-xs text-slate-600 font-mono relative">
+                      <div
+                        className="relative inline-block"
+                        onMouseEnter={() => setHoveredImageId(p._id)}
+                        onMouseLeave={() => setHoveredImageId(null)}
+                      >
+                        {p.imageUrl ? (
+                          <img
+                            src={`${UPLOADS_URL}/${p.imageUrl}`}
+                            alt={p.name}
+                            className="h-12 w-12 object-cover rounded cursor-pointer border border-slate-200"
+                          />
+                        ) : (
+                          <div className="h-12 w-12 rounded border border-slate-200 bg-slate-100 flex items-center justify-center text-xs text-slate-500 font-medium">
+                            N/A
+                          </div>
+                        )}
+                        {hoveredImageId === p._id && p.imageUrl && (
+                          <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 z-50 shadow-lg rounded-lg overflow-hidden">
+                            <img
+                              src={`${UPLOADS_URL}/${p.imageUrl}`}
+                              alt={p.name}
+                              className="h-48 w-48 object-cover"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 text-xs text-slate-600 font-mono">{p._id.substring(0, 8)}...</td>
                     <td className="px-6 py-4 text-sm font-medium text-slate-900">{p.name}</td>
                     <td className="px-6 py-4 text-sm text-slate-700">฿{p.price}</td>

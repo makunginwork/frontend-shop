@@ -4,5 +4,5 @@ export interface Product {
     name: string;
     price: number;
     description?: string; // ใส่ ? เพราะบางทีอาจไม่มีข้อมูล
-    imgageUrl?: string;
+    imageUrl?: string;
 }
